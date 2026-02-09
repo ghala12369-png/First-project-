@@ -1,0 +1,264 @@
+
+<!doctype html>
+<html lang="ar">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>المساعد القانوني — دردشة</title>
+
+  <style>
+    :root{
+      --brown-50:#f7efe8;
+      --brown-100:#efe1d1;
+      --brown-200:#e0c6b0;
+      --brown-400:#b88459;
+      --brown-600:#8b5a3a;
+      --brown-800:#5c3824;
+      --accent:#ffdca8;
+      --text:#2b1e18;
+    }
+
+    *{
+      box-sizing:border-box;
+      font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+      direction:rtl;
+    }
+
+    body{
+      margin:0;
+      min-height:100vh;
+      background:linear-gradient(180deg,var(--brown-50),var(--brown-100));
+      color:var(--text);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:20px;
+    }
+
+    .container{
+      width:100%;
+      max-width:820px;
+      background:linear-gradient(180deg,var(--brown-200),var(--brown-100));
+      border-radius:14px;
+      box-shadow:0 10px 30px rgba(88,50,30,.18);
+      overflow:hidden;
+      display:flex;
+      flex-direction:column;
+      border:1px solid rgba(139,90,58,.14);
+    }
+
+    header{
+      padding:18px 20px;
+      background:linear-gradient(90deg,var(--brown-600),var(--brown-800));
+      color:#fff;
+      display:flex;
+      align-items:center;
+      gap:12px;
+      position:relative;
+    }
+
+    header h1{margin:0;font-size:18px;font-weight:600;}
+    header p{margin:0;font-size:13px;opacity:.9;}
+
+    .top-advanced{
+      position:absolute;
+      left:16px;
+      top:50%;
+      transform:translateY(-50%);
+      background:var(--accent);
+      color:var(--brown-800);
+      padding:8px 10px;
+      border-radius:8px;
+      text-decoration:none;
+      font-weight:700;
+      z-index:5;
+    }
+
+    .top-back{
+      position:absolute;
+      right:16px;
+      top:50%;
+      transform:translateY(-50%);
+      background:#fff;
+      color:var(--brown-800);
+      padding:8px 10px;
+      border-radius:8px;
+      text-decoration:none;
+      font-weight:700;
+      z-index:5;
+      display:none;
+    }
+
+    .chat-area{
+      position:relative;
+      height:420px;
+    }
+
+    #chatbox{
+      padding:18px;
+      height:100%;
+      overflow:auto;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+
+    #landbot-iframe{
+      position:absolute;
+      inset:0;
+      width:100%;
+      height:100%;
+      border:none;
+      display:none;
+    }
+
+    .landbot-active #chatbox{
+      display:none;
+    }
+
+    .landbot-active #landbot-iframe{
+      display:block;
+    }
+
+    .landbot-active .top-back{
+      display:block;
+    }
+
+    .user,.bot{
+      max-width:80%;
+      padding:10px 14px;
+      border-radius:12px;
+      line-height:1.45;
+    }
+
+    .user{
+      align-self:flex-end;
+      background:var(--accent);
+    }
+
+    .bot{
+      align-self:flex-start;
+      background:#fff;
+    }
+
+    .controls{
+      display:flex;
+      gap:10px;
+      padding:14px;
+    }
+
+    #userInput{
+      flex:1;
+      padding:12px 14px;
+      border-radius:10px;
+      border:1px solid rgba(92,56,36,.12);
+      font-size:15px;
+    }
+
+    #sendBtn{
+      padding:10px 16px;
+      border-radius:10px;
+      border:none;
+      background:var(--brown-600);
+      color:#fff;
+      font-weight:600;
+      cursor:pointer;
+    }
+  </style>
+</head>
+
+<body>
+<div class="container">
+
+  <header>
+    <div style="width:44px;height:44px;border-radius:10px;background:var(--brown-800);
+      display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--accent)">⚖️</div>
+
+    <div>
+      <h1>المساعد القانوني السعودي</h1>
+      <p>اسأل عن حقوقك العمالية</p>
+    </div>
+
+    <a href="#" id="advanced-link" class="top-advanced">🤖 محادثة متقدمة</a>
+    <a href="#" id="back-link" class="top-back">⬅️ رجوع</a>
+  </header>
+
+  <div class="chat-area">
+    <div id="chatbox"></div>
+    <iframe
+      id="landbot-iframe"
+      src="https://landbot.online/v3/H-3158318-HA9PX44URJIMFLP3/index.html">
+    </iframe>
+  </div>
+
+  <div class="controls">
+    <input id="userInput" type="text" placeholder="اكتب سؤالك القانوني هنا...">
+    <button id="sendBtn" type="button">إرسال</button>
+  </div>
+
+</div>
+
+<script>
+const container = document.querySelector('.container');
+const iframe = document.getElementById('landbot-iframe');
+const advanced = document.getElementById('advanced-link');
+const back = document.getElementById('back-link');
+const chatbox = document.getElementById('chatbox');
+const input = document.getElementById('userInput');
+const btn = document.getElementById('sendBtn');
+let laws = [];
+
+function addMessage(text, cls){
+  const div = document.createElement('div');
+  div.className = cls;
+  div.innerHTML = text.replace(/\n/g,"<br>");
+  chatbox.appendChild(div);
+  chatbox.scrollTop = chatbox.scrollHeight;
+}
+
+fetch("law.json")
+  .then(r => r.json())
+  .then(data => laws = data.laws)
+  .catch(() => {
+    addMessage("⚠️ تعذر تحميل القوانين.","bot");
+  });
+
+advanced.onclick = e => {
+  e.preventDefault();
+  container.classList.add("landbot-active");
+};
+
+back.onclick = e => {
+  e.preventDefault();
+  container.classList.remove("landbot-active");
+};
+
+btn.onclick = () => {
+  const text = input.value.trim();
+  if(!text) return;
+
+  addMessage("👤 " + text, "user");
+  input.value = "";
+
+  let found = false;
+
+  for(const law of laws){
+    for(const k of law.keywords){
+      if(text.includes(k)){
+        addMessage(law.text,"bot");
+        found = true;
+        break;
+      }
+    }
+    if(found) break;
+  }
+
+  // ✅ التحويل التلقائي إذا ما فهم
+  if(!found){
+    container.classList.add("landbot-active");
+  }
+};
+</script>
+
+</body>
+</html>
